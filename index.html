@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 快乐生字大挑战</title>
+    <style>
+        :root {
+            --primary: #74b9ff;
+            --success: #55efc4;
+            --error: #ff7675;
+            --bg: #f0f7ff;
+            --accent: #ffeaa7;
+        }
+
+        body { 
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; 
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            /* 背景小圆点装饰 */
+            background-image: radial-gradient(#dff9fb 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+
+        /* --- 启动封面 (解决BGM不自动播放) --- */
+        #start-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #a29bfe, #74b9ff);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            text-align: center;
+        }
+
+        .start-btn {
+            background: #fff;
+            color: #74b9ff;
+            border: none;
+            padding: 20px 60px;
+            font-size: 2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #54a0ff;
+            transition: 0.2s;
+            font-weight: bold;
+            margin-top: 30px;
+        }
+
+        .start-btn:hover { transform: scale(1.1); }
+        .start-btn:active { transform: translateY(5px); box-shadow: 0 5px 0 #54a0ff; }
+
+        /* --- 漂浮装饰物 --- */
+        .decor {
+            position: absolute;
+            font-size: 2.5rem;
+            opacity: 0.4;
+            z-index: -1;
+            animation: float 6s infinite ease-in-out;
+            user-select: none;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        /* --- 游戏主界面 --- */
+        .status-bar {
+            width: 95%;
+            max-width: 1000px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .hearts { color: var(--error); font-size: 2rem; letter-spacing: 5px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1)); }
+        .timer { font-size: 1.3rem; font-weight: bold; color: #57606f; background: white; padding: 8px 25px; border-radius: 30px; border: 3px solid var(--primary); }
+
+        .game-area {
+            display: flex;
+            gap: 20px;
+            width: 98%;
+            max-width: 1100px;
+            flex: 1;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .camp {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 30px;
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border: 4px solid #fff;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.05);
+        }
+
+        .camp-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2d3436;
+            font-size: 1.4rem;
+            background: var(--accent);
+            padding: 8px;
+            border-radius: 20px;
+        }
+
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 15px;
+        }
+
+        .card {
+            background: #fff;
+            border: 2px solid #f1f2f6;
+            border-radius: 18px;
+            padding: 20px 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2d3436;
+            box-shadow: 0 6px 0 #f1f2f6;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .card:hover { border-color: var(--primary); transform: translateY(-3px); }
+        .card.selected { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 0px 0 #54a0ff; transform: translateY(6px); }
+        .card.matched { visibility: hidden; opacity: 0; pointer-events: none; }
+        .card.wrong { background: var(--error); color: white; animation: wobble 0.4s; }
+
+        @keyframes wobble {
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* --- 结算弹窗 --- */
+        #overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.98);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1 style="font-size: 3.5rem; margin-bottom: 10px;">🌈 生字大挑战</h1>
+        <p style="font-size: 1.2rem;">准备好了吗？点击下方按钮开始美妙的音乐和游戏！</p>
+        <button class="start-btn" onclick="startGame()">▶ 开启挑战</button>
+    </div>
+
+    <div class="decor" style="top:15%; left:8%;">☁️</div>
+    <div class="decor" style="top:25%; right:12%;">🎈</div>
+    <div class="decor" style="bottom:20%; left:12%;">🌟</div>
+    <div class="decor" style="bottom:25%; right:8%;">🌸</div>
+
+    <div class="status-bar">
+        <div class="hearts" id="hearts">❤️❤️❤️</div>
+        <div class="timer">⏱️ <span id="time-val">0</span>s</div>
+    </div>
+
+    <div class="game-area">
+        <div class="camp">
+            <div class="camp-title">🦁 识汉字</div>
+            <div id="cn-list" class="card-container"></div>
+        </div>
+        <div class="camp">
+            <div class="camp-title">🐰 找英语</div>
+            <div id="en-list" class="card-container"></div>
+        </div>
+    </div>
+
+    <div id="overlay">
+        <h1 id="result-title" style="color: var(--primary); font-size: 3rem;">🌟</h1>
+        <p id="result-info" style="font-size: 1.5rem; color: #636e72; text-align: center;"></p>
+        <button class="start-btn" onclick="location.reload()" style="background: var(--primary); color: white;">再玩一次</button>
+    </div>
+
+    <script>
+        const data = [
+            { cn: '窗', en: 'window' }, { cn: '门', en: 'door' },
+            { cn: '关', en: 'close' }, { cn: '开', en: 'open' },
+            { cn: '灯', en: 'lamp' }, { cn: '就', en: 'just' },
+            { cn: '说话', en: 'speak' }, { cn: '请', en: 'please' },
+            { cn: '举手', en: 'raise up hand' }, { cn: '站', en: 'stand' },
+            { cn: '足', en: 'feet' }, { cn: '走', en: 'walk' },
+            { cn: '老虎', en: 'tiger' }, { cn: '小白兔', en: 'rabbit' }
+        ];
+
+        // --- 音频对象 ---
+        // 注意：这里写的是 'abc'，对应你的文件名
+        const bgm = new Audio('abc'); 
+        bgm.loop = true;
+        bgm.volume = 0.5;
+
+        // 答对和答错的短促音效
+        const correctSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3');
+        const wrongSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3');
+
+        let lives = 3, time = 0, matches = 0, timerInterval;
+        let selectedCn = null, selectedEn = null;
+
+        // 点击大按钮启动游戏
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            // 启动背景音乐
+            bgm.play().then(() => {
+                console.log("音乐播放成功");
+            }).catch(e => {
+                console.log("音乐播放失败:", e);
+                // 备用方案：如果文件名其实是有隐藏后缀的，尝试播放 abc.mp3
+                let backupBgm = new Audio('abc.mp3');
+                backupBgm.loop = true;
+                backupBgm.play().catch(err => alert("找不到音频文件 'abc'，请确保它在网页旁边！"));
+            });
+            init();
+        }
+
+        function init() {
+            const cnCol = document.getElementById('cn-list'), enCol = document.getElementById('en-list');
+            const shuffledCn = [...data].sort(() => Math.random() - 0.5);
+            const shuffledEn = [...data].sort(() => Math.random() - 0.5);
+
+            shuffledCn.forEach(item => cnCol.appendChild(createCard(item.cn, item.en, 'cn')));
+            shuffledEn.forEach(item => enCol.appendChild(createCard(item.en, item.en, 'en')));
+
+            timerInterval = setInterval(() => {
+                time++;
+                document.getElementById('time-val').textContent = time;
+            }, 1000);
+        }
+
+        function createCard(text, matchId, type) {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.textContent = text;
+            div.onclick = () => {
+                if (type === 'cn') {
+                    document.querySelectorAll('#cn-list .card').forEach(c => c.classList.remove('selected'));
+                    selectedCn = { el: div, id: matchId };
+                } else {
+                    document.querySelectorAll('#en-list .card').forEach(c => c.classList.remove('selected'));
+                    selectedEn = { el: div, id: matchId };
+                }
+                div.classList.add('selected');
+
+                if (selectedCn && selectedEn) {
+                    if (selectedCn.id === selectedEn.id) {
+                        correctSound.currentTime = 0;
+                        correctSound.play();
+                        const c = selectedCn.el, e = selectedEn.el;
+                        setTimeout(() => { c.classList.add('matched'); e.classList.add('matched'); }, 200);
+                        matches++;
+                        if (matches === data.length) endGame(true);
+                    } else {
+                        wrongSound.currentTime = 0;
+                        wrongSound.play();
+                        handleWrong(selectedCn.el, selectedEn.el);
+                    }
+                    selectedCn = null; selectedEn = null;
+                }
+            };
+            return div;
+        }
+
+        function handleWrong(c, e) {
+            lives--;
+            document.getElementById('hearts').textContent = "❤️".repeat(lives) + "🖤".repeat(3-lives);
+            c.classList.add('wrong'); e.classList.add('wrong');
+            setTimeout(() => { c.classList.remove('wrong', 'selected'); e.classList.remove('wrong', 'selected'); }, 500);
+            if (lives <= 0) endGame(false);
+        }
+
+        function endGame(isWin) {
+            clearInterval(timerInterval);
+            bgm.pause();
+            document.getElementById('overlay').style.display = 'flex';
+            document.getElementById('result-title').textContent = isWin ? "🌈 挑战成功！" : "🍩 休息一下吧";
+            document.getElementById('result-info').innerHTML = isWin ? 
+                `你太棒了！只用了 <b>${time}</b> 秒。<br>你是生字小达人！` : `没关系，喝口水再试一次吧！`;
+        }
+    </script>
+</body>
+</html>
